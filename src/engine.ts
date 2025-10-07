@@ -1,5 +1,16 @@
 import { CellState, EdgeState, Matrix, Params } from './types';
 
+const EDGE_PATTERN: Record<CellState, {
+  E: EdgeState;
+  W: EdgeState;
+  N: EdgeState;
+  S: EdgeState;
+}> = {
+  0: { E: 0, W: 0, N: 0, S: 0 },
+  1: { E: 1, W: 0, N: 1, S: 0 },
+  2: { E: 0, W: -1, N: 0, S: -1 },
+};
+
 const zeroMatrix = (width: number, height: number): Matrix =>
   Array.from({ length: height }, () => Array(width).fill(0));
 
@@ -67,40 +78,41 @@ export class Engine {
 
   private edgeAggregateAndInteract(): void {
     const { H, W, lambda, alpha } = this;
-    const tE = zeroMatrix(W, H);
-    const tW = zeroMatrix(W, H);
-    const tN = zeroMatrix(W, H);
-    const tS = zeroMatrix(W, H);
+    const nextInE = zeroMatrix(W, H) as Matrix<EdgeState>;
+    const nextInW = zeroMatrix(W, H) as Matrix<EdgeState>;
+    const nextInN = zeroMatrix(W, H) as Matrix<EdgeState>;
+    const nextInS = zeroMatrix(W, H) as Matrix<EdgeState>;
 
     for (let y = 0; y < H; y += 1) {
       for (let x = 0; x < W; x += 1) {
-        tE[y][x] = Math.sign(
-          lambda * (this.outN[y][x] + this.outS[y][x]) + alpha * this.outE[y][x],
-        );
-        tW[y][x] = Math.sign(
-          lambda * (this.outN[y][x] + this.outS[y][x]) + alpha * this.outW[y][x],
-        );
-        tN[y][x] = Math.sign(
-          lambda * (this.outE[y][x] + this.outW[y][x]) + alpha * this.outN[y][x],
-        );
-        tS[y][x] = Math.sign(
-          lambda * (this.outE[y][x] + this.outW[y][x]) + alpha * this.outS[y][x],
-        );
-      }
-    }
-
-    for (let y = 0; y < H; y += 1) {
-      for (let x = 0; x < W; x += 1) {
-        const xl = this.wrapX(x - 1);
         const xr = this.wrapX(x + 1);
         const yu = this.wrapY(y - 1);
-        const yd = this.wrapY(y + 1);
-        this.inW[y][x] = tE[y][xl] as EdgeState;
-        this.inE[y][x] = tW[y][xr] as EdgeState;
-        this.inN[y][x] = tS[yu][x] as EdgeState;
-        this.inS[y][x] = tN[yd][x] as EdgeState;
+
+        // Compare opposing edge intents and admit only the dominant direction as inbound flow.
+        const eastDrive = lambda * this.outE[y][x] + alpha * this.outE[y][x];
+        const westDrive = lambda * this.outW[y][xr] + alpha * this.outW[y][xr];
+        const horizontal = Math.sign(eastDrive + westDrive) as EdgeState;
+        if (horizontal > 0) {
+          nextInW[y][xr] = horizontal;
+        } else if (horizontal < 0) {
+          nextInE[y][x] = horizontal;
+        }
+
+        const northDrive = lambda * this.outN[y][x] + alpha * this.outN[y][x];
+        const southDrive = lambda * this.outS[yu][x] + alpha * this.outS[yu][x];
+        const vertical = Math.sign(northDrive + southDrive) as EdgeState;
+        if (vertical > 0) {
+          nextInS[yu][x] = vertical;
+        } else if (vertical < 0) {
+          nextInN[y][x] = vertical;
+        }
       }
     }
+
+    this.inE = nextInE;
+    this.inW = nextInW;
+    this.inN = nextInN;
+    this.inS = nextInS;
   }
 
   private edgeToCellAndEmit(): void {
@@ -122,13 +134,11 @@ export class Engine {
         const nextState: CellState = m > this.tau ? 1 : m < -this.tau ? 2 : 0;
         nextS[y][x] = nextState;
 
-        if (nextState === 1) {
-          nextOutE[y][x] = 1;
-          nextOutN[y][x] = 1;
-        } else if (nextState === 2) {
-          nextOutW[y][x] = -1;
-          nextOutS[y][x] = -1;
-        }
+        const pattern = EDGE_PATTERN[nextState];
+        nextOutE[y][x] = pattern.E;
+        nextOutW[y][x] = pattern.W;
+        nextOutN[y][x] = pattern.N;
+        nextOutS[y][x] = pattern.S;
       }
     }
 
@@ -148,13 +158,11 @@ export class Engine {
     for (let y = 0; y < this.H; y += 1) {
       for (let x = 0; x < this.W; x += 1) {
         const state = this.s[y][x];
-        if (state === 1) {
-          this.outE[y][x] = 1;
-          this.outN[y][x] = 1;
-        } else if (state === 2) {
-          this.outW[y][x] = -1;
-          this.outS[y][x] = -1;
-        }
+        const pattern = EDGE_PATTERN[state];
+        this.outE[y][x] = pattern.E;
+        this.outW[y][x] = pattern.W;
+        this.outN[y][x] = pattern.N;
+        this.outS[y][x] = pattern.S;
       }
     }
   }
