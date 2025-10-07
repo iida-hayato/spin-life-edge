@@ -1,3 +1,3 @@
-import { runSketch } from './sketch';
+import {runSketch} from './sketch';
 
-runSketch('app');
+runSketch(document.getElementById('app') ?? undefined);

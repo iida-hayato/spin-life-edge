@@ -8,7 +8,7 @@ const COLORS: Record<number, [number, number, number]> = {
   2: [70, 170, 255],
 };
 
-export function runSketch(container?: string | HTMLElement): p5 {
+export function runSketch(container?: HTMLElement): p5 {
   const engine = new Engine({ W: 96, H: 64, tau: 0 });
   engine.randomize();
 
@@ -41,5 +41,5 @@ export function runSketch(container?: string | HTMLElement): p5 {
         engine.randomize();
       }
     };
-  }, container ?? undefined);
+  }, container);
 }
