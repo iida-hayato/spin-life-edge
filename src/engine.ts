@@ -7,8 +7,8 @@ const EDGE_PATTERN: Record<CellState, {
   S: EdgeState;
 }> = {
   0: { E: 0, W: 0, N: 0, S: 0 },
-  1: { E: -1, W: 1, N: 1, S: -1 },
-  2: { E: 1, W: -1, N: -1, S: 1 },
+  1: { E: 1, W: 0, N: 1, S: 0 },
+  2: { E: 0, W: -1, N: 0, S: -1 },
 };
 
 const zeroMatrix = (width: number, height: number): Matrix =>
@@ -78,45 +78,41 @@ export class Engine {
 
   private edgeAggregateAndInteract(): void {
     const { H, W, lambda, alpha } = this;
-    const tE = zeroMatrix(W, H);
-    const tW = zeroMatrix(W, H);
-    const tN = zeroMatrix(W, H);
-    const tS = zeroMatrix(W, H);
+    const nextInE = zeroMatrix(W, H) as Matrix<EdgeState>;
+    const nextInW = zeroMatrix(W, H) as Matrix<EdgeState>;
+    const nextInN = zeroMatrix(W, H) as Matrix<EdgeState>;
+    const nextInS = zeroMatrix(W, H) as Matrix<EdgeState>;
 
     for (let y = 0; y < H; y += 1) {
       for (let x = 0; x < W; x += 1) {
-        const xl = this.wrapX(x - 1);
         const xr = this.wrapX(x + 1);
         const yu = this.wrapY(y - 1);
-        const yd = this.wrapY(y + 1);
 
-        tE[y][x] = Math.sign(
-          lambda * (this.outE[y][x] + this.outW[y][xr]) + alpha * this.outE[y][x],
-        );
-        tW[y][x] = Math.sign(
-          lambda * (this.outW[y][x] + this.outE[y][xl]) + alpha * this.outW[y][x],
-        );
-        tN[y][x] = Math.sign(
-          lambda * (this.outN[y][x] + this.outS[yu][x]) + alpha * this.outN[y][x],
-        );
-        tS[y][x] = Math.sign(
-          lambda * (this.outS[y][x] + this.outN[yd][x]) + alpha * this.outS[y][x],
-        );
+        // Compare opposing edge intents and admit only the dominant direction as inbound flow.
+        const eastDrive = lambda * this.outE[y][x] + alpha * this.outE[y][x];
+        const westDrive = lambda * this.outW[y][xr] + alpha * this.outW[y][xr];
+        const horizontal = Math.sign(eastDrive + westDrive) as EdgeState;
+        if (horizontal > 0) {
+          nextInW[y][xr] = horizontal;
+        } else if (horizontal < 0) {
+          nextInE[y][x] = horizontal;
+        }
+
+        const northDrive = lambda * this.outN[y][x] + alpha * this.outN[y][x];
+        const southDrive = lambda * this.outS[yu][x] + alpha * this.outS[yu][x];
+        const vertical = Math.sign(northDrive + southDrive) as EdgeState;
+        if (vertical > 0) {
+          nextInS[yu][x] = vertical;
+        } else if (vertical < 0) {
+          nextInN[y][x] = vertical;
+        }
       }
     }
 
-    for (let y = 0; y < H; y += 1) {
-      for (let x = 0; x < W; x += 1) {
-        const xl = this.wrapX(x - 1);
-        const xr = this.wrapX(x + 1);
-        const yu = this.wrapY(y - 1);
-        const yd = this.wrapY(y + 1);
-        this.inW[y][x] = tE[y][xl] as EdgeState;
-        this.inE[y][x] = tW[y][xr] as EdgeState;
-        this.inN[y][x] = tS[yu][x] as EdgeState;
-        this.inS[y][x] = tN[yd][x] as EdgeState;
-      }
-    }
+    this.inE = nextInE;
+    this.inW = nextInW;
+    this.inN = nextInN;
+    this.inS = nextInS;
   }
 
   private edgeToCellAndEmit(): void {
