@@ -3,8 +3,8 @@ import { CellState, EdgeState, Matrix } from './types';
 
 const EDGE_PATTERN: Record<CellState, { E: EdgeState; W: EdgeState; N: EdgeState; S: EdgeState }> = {
   0: { E: 0, W: 0, N: 0, S: 0 },
-  1: { E: 1, W: 1, N: 1, S: 1 },
-  2: { E: -1, W: -1, N: -1, S: -1 },
+  1: { E: 1, W: -1, N: 1, S: -1 }, // 時計回り
+  2: { E: -1, W: 1, N: -1, S: 1 }, // 反時計回り
 };
 
 const zero = (w: number, h: number): Matrix<EdgeState> =>
@@ -32,31 +32,32 @@ export class CellLayer {
     }
   }
 
-  updateFromEdges(inE: Matrix<EdgeState>, inW: Matrix<EdgeState>, inN: Matrix<EdgeState>, inS: Matrix<EdgeState>): void {
+  updateFromEdges(ex: Matrix<EdgeState>, ey: Matrix<EdgeState>): void {
     const nextS = Array.from({ length: this.H }, () => Array<CellState>(this.W).fill(0));
     for (let y = 0; y < this.H; y++) {
       for (let x = 0; x < this.W; x++) {
-        const m = inE[y][x] + inW[y][x] + inN[y][x] + inS[y][x];
+        // ex, eyはエッジごと。セル(y,x)の周囲のエッジを合計
+        const m = ex[y][x] + ex[y][x + 1] + ey[y][x] + ey[y + 1][x];
         nextS[y][x] = m > this.tau ? 1 : m < -this.tau ? 2 : 0;
       }
     }
     this.s = nextS;
   }
 
-  emit(): { outE: Matrix<EdgeState>; outW: Matrix<EdgeState>; outN: Matrix<EdgeState>; outS: Matrix<EdgeState> } {
-    const outE = zero(this.W, this.H);
-    const outW = zero(this.W, this.H);
-    const outN = zero(this.W, this.H);
-    const outS = zero(this.W, this.H);
+  emit(): { ex: Matrix<EdgeState>; ey: Matrix<EdgeState> } {
+    const ex = zero(this.W + 1, this.H);
+    const ey = zero(this.W, this.H + 1);
     for (let y = 0; y < this.H; y++) {
       for (let x = 0; x < this.W; x++) {
         const p = EDGE_PATTERN[this.s[y][x]];
-        outE[y][x] = p.E;
-        outW[y][x] = p.W;
-        outN[y][x] = p.N;
-        outS[y][x] = p.S;
+        // ex: セルの右端（E）に加算、左端（W）に加算
+        ex[y][x] += p.W;
+        ex[y][x + 1] += p.E;
+        // ey: 上端（N）に加算、下端（S）に加算
+        ey[y][x] += p.N;
+        ey[y + 1][x] += p.S;
       }
     }
-    return { outE, outW, outN, outS };
+    return { ex, ey };
   }
 }

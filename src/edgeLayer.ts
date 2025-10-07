@@ -10,14 +10,10 @@ export class EdgeLayer {
   readonly lambda: number;
   readonly alpha: number;
 
-  outE: Matrix<EdgeState>;
-  outW: Matrix<EdgeState>;
-  outN: Matrix<EdgeState>;
-  outS: Matrix<EdgeState>;
-  inE: Matrix<EdgeState>;
-  inW: Matrix<EdgeState>;
-  inN: Matrix<EdgeState>;
-  inS: Matrix<EdgeState>;
+  ex: Matrix<EdgeState>;
+  ey: Matrix<EdgeState>;
+  in_ex: Matrix<EdgeState>;
+  in_ey: Matrix<EdgeState>;
 
   constructor(W: number, H: number, lambda: number, alpha: number) {
     this.W = W;
@@ -25,61 +21,36 @@ export class EdgeLayer {
     this.lambda = lambda ?? 1;
     this.alpha = alpha ?? 0;
 
-    this.outE = zero(W, H);
-    this.outW = zero(W, H);
-    this.outN = zero(W, H);
-    this.outS = zero(W, H);
-    this.inE = zero(W, H);
-    this.inW = zero(W, H);
-    this.inN = zero(W, H);
-    this.inS = zero(W, H);
+    this.ex = zero(W + 1, H); // ex[y][x]: x=0..W, y=0..H-1
+    this.ey = zero(W, H + 1); // ey[y][x]: x=0..W-1, y=0..H
+    this.in_ex = zero(W + 1, H);
+    this.in_ey = zero(W, H + 1);
   }
 
-  setOut(out: { outE: Matrix<EdgeState>; outW: Matrix<EdgeState>; outN: Matrix<EdgeState>; outS: Matrix<EdgeState> }): void {
-    this.outE = out.outE;
-    this.outW = out.outW;
-    this.outN = out.outN;
-    this.outS = out.outS;
-  }
-
-  private wrapX(x: number): number {
-    const { W } = this;
-    return ((x % W) + W) % W;
-  }
-  private wrapY(y: number): number {
-    const { H } = this;
-    return ((y % H) + H) % H;
+  setOut(out: { ex: Matrix<EdgeState>; ey: Matrix<EdgeState> }): void {
+    this.ex = out.ex;
+    this.ey = out.ey;
   }
 
   aggregateAndInteract(): void {
     const { H, W, lambda, alpha } = this;
-    const nextInE = zero(W, H);
-    const nextInW = zero(W, H);
-    const nextInN = zero(W, H);
-    const nextInS = zero(W, H);
-
+    const next_in_ex = zero(W + 1, H);
+    const next_in_ey = zero(W, H + 1);
+    // ex: 横方向エッジ（セル(y,x)とセル(y,x+1)の間）
     for (let y = 0; y < H; y++) {
-      for (let x = 0; x < W; x++) {
-        const xr = this.wrapX(x + 1);
-        const yu = this.wrapY(y - 1);
-
-        const eastDrive = lambda * this.outE[y][x] + alpha * this.outE[y][x];
-        const westDrive = lambda * this.outW[y][xr] + alpha * this.outW[y][xr];
-        const horizontal = Math.sign(eastDrive + westDrive) as EdgeState;
-        if (horizontal > 0) nextInW[y][xr] = horizontal;
-        else if (horizontal < 0) nextInE[y][x] = horizontal;
-
-        const northDrive = lambda * this.outN[y][x] + alpha * this.outN[y][x];
-        const southDrive = lambda * this.outS[yu][x] + alpha * this.outS[yu][x];
-        const vertical = Math.sign(northDrive + southDrive) as EdgeState;
-        if (vertical > 0) nextInS[yu][x] = vertical;
-        else if (vertical < 0) nextInN[y][x] = vertical;
+      for (let x = 0; x < W + 1; x++) {
+        // ex[y][x]はセル(y,x-1)のE出力とセル(y,x)のW出力の合成
+        // ここでは単純にex[y][x]の符号をin_exに伝播
+        next_in_ex[y][x] = Math.sign(lambda * this.ex[y][x] + alpha * this.ex[y][x]) as EdgeState;
       }
     }
-
-    this.inE = nextInE;
-    this.inW = nextInW;
-    this.inN = nextInN;
-    this.inS = nextInS;
+    // ey: 縦方向エッジ（セル(y,x)とセル(y+1,x)の間）
+    for (let y = 0; y < H + 1; y++) {
+      for (let x = 0; x < W; x++) {
+        next_in_ey[y][x] = Math.sign(lambda * this.ey[y][x] + alpha * this.ey[y][x]) as EdgeState;
+      }
+    }
+    this.in_ex = next_in_ex;
+    this.in_ey = next_in_ey;
   }
 }

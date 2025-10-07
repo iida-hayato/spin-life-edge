@@ -32,10 +32,8 @@ export class Engine {
   step(): void {
     this.edgeLayer.aggregateAndInteract();
     this.cellLayer.updateFromEdges(
-      this.edgeLayer.inE,
-      this.edgeLayer.inW,
-      this.edgeLayer.inN,
-      this.edgeLayer.inS,
+      this.edgeLayer.in_ex,
+      this.edgeLayer.in_ey,
     );
     const out = this.cellLayer.emit();
     this.edgeLayer.setOut(out);
