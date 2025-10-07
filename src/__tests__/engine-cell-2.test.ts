@@ -24,7 +24,7 @@ describe('Engine/CellLayer 2セル系', () => {
     }
   });
 
-  it('1,0であれば、1セルの周りが回転し、隣へ伝播する（2セルは1になる）', () => {
+  it('1,0であれば、1セルの周りが回転し、隣へ伝播する（2セルは-1になる）', () => {
     const engine = new Engine({ W: 2, H: 1, tau: 0 });
     engine.cellLayer.s[0][0] = 1;
     engine.cellLayer.s[0][1] = 0;
@@ -40,9 +40,9 @@ describe('Engine/CellLayer 2セル系', () => {
     );
     // 2回目emit
     out = engine.cellLayer.emit();
-    // 1セル目は0に戻り、2セル目が1になる（時計回りが右へ伝播）
-    expect(engine.cellLayer.s[0][0]).toBe(0);
-    expect(engine.cellLayer.s[0][1]).toBe(1);
+    // 1セル目は1を維持、2セル目が-1になる（時計回りが右へ伝播）
+    expect(engine.cellLayer.s[0][0]).toBe(1);
+    expect(engine.cellLayer.s[0][1]).toBe(-1);
     // exの両端が逆符号で非ゼロ
     expect(out.ex[0][1]).not.toBe(0);
     expect(out.ex[0][1]).toBe(-out.ex[0][2]);

@@ -1,4 +1,4 @@
-export type CellState = 0 | 1 | 2;
+export type CellState = 0 | 1 | -1;
 export type EdgeState = -1 | 0 | 1;
 
 export interface Params {

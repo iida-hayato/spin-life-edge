@@ -3,8 +3,8 @@ import { CellState, EdgeState, Matrix } from './types';
 
 const EDGE_PATTERN: Record<CellState, { E: EdgeState; W: EdgeState; N: EdgeState; S: EdgeState }> = {
   0: { E: 0, W: 0, N: 0, S: 0 },
-  1: { E: 1, W: -1, N: 1, S: -1 }, // 時計回り
-  2: { E: -1, W: 1, N: -1, S: 1 }, // 反時計回り
+  1: { E: 1, W: -1, N: 1, S: -1 },
+  "-1": { E: -1, W: 1, N: -1, S: 1 },
 };
 
 const zero = (w: number, h: number): Matrix<EdgeState> =>
@@ -27,37 +27,56 @@ export class CellLayer {
     for (let y = 0; y < this.H; y++) {
       for (let x = 0; x < this.W; x++) {
         const r = Math.random();
-        this.s[y][x] = r < pC ? 1 : r < pC + pR ? 2 : 0;
+        this.s[y][x] = r < pC ? 1 : r < pC + pR ? -1 : 0;
       }
     }
+  }
+
+  private wrapX(x: number): number {
+    return (x + this.W) % this.W;
+  }
+  private wrapY(y: number): number {
+    return (y + this.H) % this.H;
+  }
+
+  // ex/eyの周期境界用wrap（emit, updateFromEdges両方で使う）
+  private wrapX_edge(x: number): number {
+    return (x + this.W + 1) % (this.W + 1);
+  }
+  private wrapY_edge(y: number): number {
+    return (y + this.H + 1) % (this.H + 1);
+  }
+
+  emit(): { ex: Matrix<EdgeState>; ey: Matrix<EdgeState> } {
+    // ex: [H][W+1], ey: [H+1][W]
+    const ex = Array.from({ length: this.H }, () => Array<EdgeState>(this.W + 1).fill(0));
+    const ey = Array.from({ length: this.H + 1 }, () => Array<EdgeState>(this.W).fill(0));
+    for (let y = 0; y < this.H; y++) {
+      for (let x = 0; x < this.W; x++) {
+        const p = EDGE_PATTERN[this.s[y][x]];
+        ex[y][x]     += p.W; // W端
+        ex[y][x + 1] += p.E; // E端
+        ey[y][x]     += p.N; // N端
+        ey[y + 1][x] += p.S; // S端
+      }
+    }
+    return { ex, ey };
   }
 
   updateFromEdges(ex: Matrix<EdgeState>, ey: Matrix<EdgeState>): void {
     const nextS = Array.from({ length: this.H }, () => Array<CellState>(this.W).fill(0));
     for (let y = 0; y < this.H; y++) {
       for (let x = 0; x < this.W; x++) {
-        // ex, eyはエッジごと。セル(y,x)の周囲のエッジを合計
-        const m = ex[y][x] + ex[y][x + 1] + ey[y][x] + ey[y + 1][x];
-        nextS[y][x] = m > this.tau ? 1 : m < -this.tau ? 2 : 0;
+        // 周期境界（エッジ配列基準でwrap）
+        const inW = ex[y][this.wrapX_edge(x)] ?? 0;
+        const inE = ex[y][this.wrapX_edge(x + 1)] ?? 0;
+        const inN = ey[this.wrapY_edge(y)][x] ?? 0;
+        const inS = ey[this.wrapY_edge(y + 1)][x] ?? 0;
+        // 力の向きに応じて符号を反転
+        const m = inW + inN - inE - inS;
+        nextS[y][x] = m > this.tau ? 1 : m < -this.tau ? -1 : 0;
       }
     }
     this.s = nextS;
-  }
-
-  emit(): { ex: Matrix<EdgeState>; ey: Matrix<EdgeState> } {
-    const ex = zero(this.W + 1, this.H);
-    const ey = zero(this.W, this.H + 1);
-    for (let y = 0; y < this.H; y++) {
-      for (let x = 0; x < this.W; x++) {
-        const p = EDGE_PATTERN[this.s[y][x]];
-        // ex: セルの右端（E）に加算、左端（W）に加算
-        ex[y][x] += p.W;
-        ex[y][x + 1] += p.E;
-        // ey: 上端（N）に加算、下端（S）に加算
-        ey[y][x] += p.N;
-        ey[y + 1][x] += p.S;
-      }
-    }
-    return { ex, ey };
   }
 }

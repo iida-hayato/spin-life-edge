@@ -78,13 +78,18 @@ inN[y][x] = tildeS[y-1][x];
 inS[y][x] = tildeN[y+1][x];
 ```
 
+> **物理的イメージ**  
+> あるセルがClockの場合、周囲のエッジには時計回りの風が吹く。  
+> そのエッジの効果が隣のセルに伝播するとき、**力のかかる方向は逆**なので、隣接セルでは反時計回りの渦になる。  
+> さらに隣接セルも同様のロジックで時計回りになる（交互に反転して伝播）。
+
 **(D) Edge→Cell 反映（outer-totalistic 風）**
 
 ```ts
-m = inE + inW + inN + inS;
+m = inE + inW - inN - inS;
 nextCell =
   m >  τ ? 1 :
-  m < -τ ? 2 :
+  m < -τ ? -1 :
            0 ;
 ```
 
@@ -246,76 +251,4 @@ MIT License（任意で変更可）
 
 ---
 
-## 付録：サンプル実装（要点のみ）
-
-`src/engine.ts`（省略版の骨子）
-
-```ts
-export type CellState = 0 | 1 | 2;
-export interface Params { W:number; H:number; tau:number; lambda?:number; alpha?:number; }
-
-export class Engine {
-  W:number; H:number; tau:number; lambda:number; alpha:number;
-  s: CellState[][];
-  outE:number[][]; outW:number[][]; outN:number[][]; outS:number[][];
-  inE:number[][];  inW:number[][];  inN:number[][];  inS:number[][];
-
-  constructor(p:Params){
-    this.W=p.W; this.H=p.H; this.tau=p.tau;
-    this.lambda=p.lambda ?? 1; this.alpha=p.alpha ?? 0;
-    const z = () => Array.from({length:this.H},()=>Array(this.W).fill(0));
-    this.s = Array.from({length:this.H},()=>Array(this.W).fill(0 as CellState));
-    this.outE=z(); this.outW=z(); this.outN=z(); this.outS=z();
-    this.inE=z();  this.inW=z();  this.inN=z();  this.inS=z();
-  }
-
-  private wrapX(x:number){ const W=this.W; return (x%W+W)%W; }
-  private wrapY(y:number){ const H=this.H; return (y%H+H)%H; }
-
-  randomize(pC=0.48,pR=0.48){
-    for(let y=0;y<this.H;y++)for(let x=0;x<this.W;x++){
-      const r=Math.random(); this.s[y][x] = r<pC?1 : (r<pC+pR?2:0);
-    }
-  }
-
-  private edgeAggregateAndInteract(){
-    const H=this.H,W=this.W, λ=this.lambda, α=this.alpha;
-    const tE=this.zero(),tW=this.zero(),tN=this.zero(),tS=this.zero();
-    // 直角集約 + 慣性
-    for(let y=0;y<H;y++)for(let x=0;x<W;x++){
-      tE[y][x] = Math.sign(λ*(this.outN[y][x]+this.outS[y][x]) + α*this.outE[y][x]);
-      tW[y][x] = Math.sign(λ*(this.outN[y][x]+this.outS[y][x]) + α*this.outW[y][x]);
-      tN[y][x] = Math.sign(λ*(this.outE[y][x]+this.outW[y][x]) + α*this.outN[y][x]);
-      tS[y][x] = Math.sign(λ*(this.outE[y][x]+this.outW[y][x]) + α*this.outS[y][x]);
-    }
-    // ストリーミング（周期境界）
-    for(let y=0;y<H;y++)for(let x=0;x<W;x++){
-      const xl=this.wrapX(x-1), xr=this.wrapX(x+1), yu=this.wrapY(y-1), yd=this.wrapY(y+1);
-      this.inW[y][x] = tE[y][xl];
-      this.inE[y][x] = tW[y][xr];
-      this.inN[y][x] = tS[yu][x];
-      this.inS[y][x] = tN[yd][x];
-    }
-  }
-
-  private edgeToCellAndEmit(){
-    const nextS = Array.from({length:this.H},()=>Array(this.W).fill(0 as CellState));
-    const nE=this.zero(), nW=this.zero(), nN=this.zero(), nS=this.zero();
-    for(let y=0;y<this.H;y++)for(let x=0;x<this.W;x++){
-      const m = this.inE[y][x]+this.inW[y][x]+this.inN[y][x]+this.inS[y][x];
-      const ns:CellState = (m> this.tau)?1 : (m< -this.tau?2:0);
-      nextS[y][x] = ns;
-      if (ns===1){ nE[y][x]=+1; nN[y][x]=+1; }
-      else if (ns===2){ nW[y][x]=-1; nS[y][x]=-1; }
-    }
-    this.s=nextS; this.outE=nE; this.outW=nW; this.outN=nN; this.outS=nS;
-  }
-
-  step(){ this.edgeAggregateAndInteract(); this.edgeToCellAndEmit(); }
-
-  private zero(){ return Array.from({length:this.H},()=>Array(this.W).fill(0)); }
-}
-```
-
----
 

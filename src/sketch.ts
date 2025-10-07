@@ -113,12 +113,12 @@ export function runSketch(container?: HTMLElement): p5 {
             drawRotationEffect(p, x, y, state, p.frameCount);
           }
 
-          const eastFlow = edgeLayer.inE[y][x];
+          const eastFlow = edgeLayer.in_ex[y][x + 1];
           if (eastFlow !== 0) {
             drawEdgeFlow(p, x, y, 'E', eastFlow, p.frameCount);
           }
 
-          const southFlow = edgeLayer.inS[y][x];
+          const southFlow = edgeLayer.in_ey[y + 1][x];
           if (southFlow !== 0) {
             drawEdgeFlow(p, x, y, 'S', southFlow, p.frameCount);
           }
