@@ -237,6 +237,15 @@ MIT License（任意で変更可）
 
 ---
 
+## 9. GitHub Pages 公開メモ
+
+- 公開状態のタスク整理は `docs/github-pages-todo.md` を参照
+- 自動デプロイは GitHub Actions `Deploy to GitHub Pages` ワークフローを利用
+- 初回公開時は GitHub のリポジトリ設定で Pages の公開元を `GitHub Actions` に切り替える必要あり
+- 公開 URL が確定したら README の冒頭に追記すると利用者が迷わない
+
+---
+
 ## 付録：サンプル実装（要点のみ）
 
 `src/engine.ts`（省略版の骨子）
@@ -309,5 +318,4 @@ export class Engine {
 ```
 
 ---
-
 
