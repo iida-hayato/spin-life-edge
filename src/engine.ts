@@ -1,5 +1,16 @@
 import { CellState, EdgeState, Matrix, Params } from './types';
 
+const EDGE_PATTERN: Record<CellState, {
+  E: EdgeState;
+  W: EdgeState;
+  N: EdgeState;
+  S: EdgeState;
+}> = {
+  0: { E: 0, W: 0, N: 0, S: 0 },
+  1: { E: -1, W: 1, N: 1, S: -1 },
+  2: { E: 1, W: -1, N: -1, S: 1 },
+};
+
 const zeroMatrix = (width: number, height: number): Matrix =>
   Array.from({ length: height }, () => Array(width).fill(0));
 
@@ -74,17 +85,22 @@ export class Engine {
 
     for (let y = 0; y < H; y += 1) {
       for (let x = 0; x < W; x += 1) {
+        const xl = this.wrapX(x - 1);
+        const xr = this.wrapX(x + 1);
+        const yu = this.wrapY(y - 1);
+        const yd = this.wrapY(y + 1);
+
         tE[y][x] = Math.sign(
-          lambda * (this.outN[y][x] + this.outS[y][x]) + alpha * this.outE[y][x],
+          lambda * (this.outE[y][x] + this.outW[y][xr]) + alpha * this.outE[y][x],
         );
         tW[y][x] = Math.sign(
-          lambda * (this.outN[y][x] + this.outS[y][x]) + alpha * this.outW[y][x],
+          lambda * (this.outW[y][x] + this.outE[y][xl]) + alpha * this.outW[y][x],
         );
         tN[y][x] = Math.sign(
-          lambda * (this.outE[y][x] + this.outW[y][x]) + alpha * this.outN[y][x],
+          lambda * (this.outN[y][x] + this.outS[yu][x]) + alpha * this.outN[y][x],
         );
         tS[y][x] = Math.sign(
-          lambda * (this.outE[y][x] + this.outW[y][x]) + alpha * this.outS[y][x],
+          lambda * (this.outS[y][x] + this.outN[yd][x]) + alpha * this.outS[y][x],
         );
       }
     }
@@ -122,13 +138,11 @@ export class Engine {
         const nextState: CellState = m > this.tau ? 1 : m < -this.tau ? 2 : 0;
         nextS[y][x] = nextState;
 
-        if (nextState === 1) {
-          nextOutE[y][x] = 1;
-          nextOutN[y][x] = 1;
-        } else if (nextState === 2) {
-          nextOutW[y][x] = -1;
-          nextOutS[y][x] = -1;
-        }
+        const pattern = EDGE_PATTERN[nextState];
+        nextOutE[y][x] = pattern.E;
+        nextOutW[y][x] = pattern.W;
+        nextOutN[y][x] = pattern.N;
+        nextOutS[y][x] = pattern.S;
       }
     }
 
@@ -148,13 +162,11 @@ export class Engine {
     for (let y = 0; y < this.H; y += 1) {
       for (let x = 0; x < this.W; x += 1) {
         const state = this.s[y][x];
-        if (state === 1) {
-          this.outE[y][x] = 1;
-          this.outN[y][x] = 1;
-        } else if (state === 2) {
-          this.outW[y][x] = -1;
-          this.outS[y][x] = -1;
-        }
+        const pattern = EDGE_PATTERN[state];
+        this.outE[y][x] = pattern.E;
+        this.outW[y][x] = pattern.W;
+        this.outN[y][x] = pattern.N;
+        this.outS[y][x] = pattern.S;
       }
     }
   }
