@@ -6,7 +6,7 @@ const CELL_SIZE = 6;
 const COLORS: Record<number, [number, number, number]> = {
   0: [24, 26, 27],
   1: [239, 125, 50],
-  2: [70, 170, 255],
+  "-1": [70, 170, 255],
 };
 
 const ROTATION_SPEED = 0.08; // 回転セルのアニメ速度

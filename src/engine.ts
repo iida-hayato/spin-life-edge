@@ -30,7 +30,7 @@ export class Engine {
   }
 
   step(): void {
-    this.edgeLayer.aggregateAndInteract(engine.cellLayer.s);
+    this.edgeLayer.aggregateAndInteract(this.cellLayer.s);
     this.cellLayer.updateFromEdges(
       this.edgeLayer.in_ex,
       this.edgeLayer.in_ey,
