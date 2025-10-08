@@ -71,14 +71,14 @@ export class EdgeLayer {
           }
           // exの上下1マスに影響
           this.in_ex[(y - 1 + H) % H][x] += p.W;
-          this.in_ex[(y + 1) % H][x] += p.W;
+          this.in_ex[(y + 1) % H][x] += p.E;
           this.in_ex[(y - 1 + H) % H][(x + 1) % (W + 1)] += p.E;
-          this.in_ex[(y + 1) % H][(x + 1) % (W + 1)] += p.E;
+          this.in_ex[(y + 1) % H][(x + 1) % (W + 1)] += p.W;
           // eyの左右1マスに影響（xはWでwrap）
           this.in_ey[y][(x - 1 + W) % W] += p.N;
-          this.in_ey[y][(x + 1) % W] += p.N;
+          this.in_ey[y][(x + 1) % W] += p.S;
           this.in_ey[(y + 1) % (H + 1)][(x - 1 + W) % W] += p.S;
-          this.in_ey[(y + 1) % (H + 1)][(x + 1) % W] += p.S;
+          this.in_ey[(y + 1) % (H + 1)][(x + 1) % W] += p.N;
         }
       }
     }
