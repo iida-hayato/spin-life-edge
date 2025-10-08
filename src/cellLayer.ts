@@ -3,8 +3,8 @@ import { CellState, EdgeState, Matrix } from './types';
 
 const EDGE_PATTERN: Record<CellState, { E: EdgeState; W: EdgeState; N: EdgeState; S: EdgeState }> = {
   0: { E: 0, W: 0, N: 0, S: 0 },
-  1: { E: 1, W: -1, N: 1, S: -1 },
-  "-1": { E: -1, W: 1, N: -1, S: 1 },
+  1: { E: -1, W: 1, N: 1, S: -1 },
+  "-1": { E: 1, W: -1, N: -1, S: 1 },
 };
 
 const zero = (w: number, h: number): Matrix<EdgeState> =>
@@ -73,7 +73,8 @@ export class CellLayer {
         const inN = ey[this.wrapY_edge(y)][x] ?? 0;
         const inS = ey[this.wrapY_edge(y + 1)][x] ?? 0;
         // 力の向きに応じて符号を反転
-        const m = inW + inN - inE - inS;
+        const m = -inW + inN + inE - inS;
+        console.log(m, inW, inN, inE,inS, x, y)
         nextS[y][x] = m > this.tau ? 1 : m < -this.tau ? -1 : 0;
       }
     }

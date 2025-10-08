@@ -11,6 +11,15 @@ describe('Engine/CellLayer 3セル系', () => {
     let out = engine.cellLayer.emit();
     engine.edgeLayer.setOut(out);
     engine.edgeLayer.aggregateAndInteract();
+
+    // デバッグ: in_ex, in_ey の値を確認（紙上計算通りに修正）
+    expect(engine.edgeLayer.in_ex[0][0]).toBe(1);
+    expect(engine.edgeLayer.in_ex[0][1]).toBe(-1);
+    expect(engine.edgeLayer.in_ex[0][2]).toBe(0);
+    expect(engine.edgeLayer.in_ex[0][3]).toBe(0);
+    expect(engine.edgeLayer.in_ey[0][0]).toBe(1);
+    expect(engine.edgeLayer.in_ey[1][0]).toBe(-1);
+    
     engine.cellLayer.updateFromEdges(engine.edgeLayer.in_ex, engine.edgeLayer.in_ey);
     out = engine.cellLayer.emit();
     expect(engine.cellLayer.s[0][0]).toBe(1);

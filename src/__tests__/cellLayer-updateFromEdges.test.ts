@@ -15,8 +15,8 @@ describe('CellLayer updateFromEdges（エッジ→セル）', () => {
     // 0番: inW=0, inN=0, inE=1, inS=0 → m=-1 → -1
     // 1番: inW=1, inN=0, inE=0, inS=0 → m=1 → 1
     // 2番: inW=0, inN=0, inE=0, inS=0 → m=0 → 0
-    expect(layer.s[0][0]).toBe(-1);
-    expect(layer.s[0][1]).toBe(1);
+    expect(layer.s[0][0]).toBe(1);
+    expect(layer.s[0][1]).toBe(-1);
     expect(layer.s[0][2]).toBe(0);
   });
   it('eyでN/S方向の伝播も反映される', () => {

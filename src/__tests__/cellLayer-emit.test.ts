@@ -9,8 +9,8 @@ describe('CellLayer emit（セル→エッジ）', () => {
     layer.s[0][2] = 0;
     const { ex, ey } = layer.emit();
     // ex: [W][E]方向
-    expect(ex[0][0]).toBe(-1); // W of -1
-    expect(ex[0][1]).toBe(1); // E of 0, W of 1
+    expect(ex[0][0]).toBe(1); // W of -1
+    expect(ex[0][1]).toBe(-1); // E of 0, W of 1
     expect(ex[0][2]).toBe(0); // E of 1, W of 2
     expect(ex[0][3]).toBe(0); // E of 2
     // ey: [N][S]方向
@@ -23,8 +23,8 @@ describe('CellLayer emit（セル→エッジ）', () => {
     layer.s[0][1] = 0;
     layer.s[0][2] = 0;
     const { ex, ey } = layer.emit();
-    expect(ex[0][0]).toBe(1); // W of 1
-    expect(ex[0][1]).toBe(-1);  // E of 0, W of -1
+    expect(ex[0][0]).toBe(-1); // W of 1
+    expect(ex[0][1]).toBe(1);  // E of 0, W of -1
     expect(ex[0][2]).toBe(0);  // E of 1, W of 2
     expect(ex[0][3]).toBe(0);  // E of 2
     expect(ey[0][0]).toBe(-1);  // N of -1
@@ -36,10 +36,10 @@ describe('CellLayer emit（セル→エッジ）', () => {
     layer.s[0][1] = -1;
     layer.s[0][2] = 1;
     const { ex, ey } = layer.emit();
-    expect(ex[0][0]).toBe(-1);
-    expect(ex[0][1]).toBe(2);
-    expect(ex[0][2]).toBe(-2);
-    expect(ex[0][3]).toBe(1);
+    expect(ex[0][0]).toBe(1);
+    expect(ex[0][1]).toBe(-2);
+    expect(ex[0][2]).toBe(2);
+    expect(ex[0][3]).toBe(-1);
     expect(ey[0][0]).toBe(1);
     expect(ey[0][1]).toBe(-1);
     expect(ey[0][2]).toBe(1);
@@ -53,10 +53,10 @@ describe('CellLayer emit（セル→エッジ）', () => {
     layer.s[0][1] = 1;
     layer.s[0][2] = -1;
     const { ex, ey } = layer.emit();
-    expect(ex[0][0]).toBe(1);
-    expect(ex[0][1]).toBe(-2);
-    expect(ex[0][2]).toBe(2);
-    expect(ex[0][3]).toBe(-1);
+    expect(ex[0][0]).toBe(-1);
+    expect(ex[0][1]).toBe(2);
+    expect(ex[0][2]).toBe(-2);
+    expect(ex[0][3]).toBe(1);
     expect(ey[0][0]).toBe(-1);
     expect(ey[0][1]).toBe(1);
     expect(ey[0][2]).toBe(-1);

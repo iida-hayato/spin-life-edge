@@ -49,8 +49,9 @@ export class EdgeLayer {
         const eyLD = this.ey[y + 1][(x - 1 + W) % W] ?? 0;
         const eyC = this.ey[y][x % W] ?? 0;
         const eyCD = this.ey[y + 1][x % W] ?? 0;
-        tE[y][x] = Math.sign(lambda * (eyC + eyCD) + alpha * this.ex[y][x]);
-        tW[y][x] = Math.sign(lambda * (eyL + eyLD) + alpha * this.ex[y][x]);
+        const exVal = this.ex[y][x] ?? 0;
+        tE[y][x] = Math.sign(lambda * (eyC + eyCD + this.ex[y][x]) + alpha * this.ex[y][x]);
+        tW[y][x] = Math.sign(lambda * (eyL + eyLD + exVal) + alpha * exVal);
       }
     }
     // tN, tS
@@ -62,8 +63,9 @@ export class EdgeLayer {
         const exUR = this.ex[(y - 1 + H) % H]?.[x + 1] ?? 0;
         const exC = this.ex[y % H]?.[x] ?? 0;
         const exCR = this.ex[y % H]?.[x + 1] ?? 0;
-        tN[y][x] = Math.sign(lambda * (exC + exCR) + alpha * this.ey[y][x]);
-        tS[y][x] = Math.sign(lambda * (exU + exUR) + alpha * this.ey[y][x]);
+        const eyVal = this.ey[y][x] ?? 0;
+        tN[y][x] = Math.sign(lambda * (exC + exCR + eyVal) + alpha * eyVal);
+        tS[y][x] = Math.sign(lambda * (exU + exUR + eyVal) + alpha * eyVal);
       }
     }
     // ストリーミング（周期境界）
@@ -72,16 +74,16 @@ export class EdgeLayer {
     const next_in_ex = zero(W + 1, H);
     const next_in_ey = zero(W, H + 1);
     function fixZero(x: number): number {
-      return Object.is(x, 0) ? 0 : x;
+      return Object.is(x, -0) ? 0 : x;
     }
     for (let y = 0; y < H; y++) {
       for (let x = 0; x < W + 1; x++) {
-        next_in_ex[y][x] = fixZero(-tW[y][(x + 1) % (W + 1)]);
+        next_in_ex[y][x] = fixZero(-tW[y][x]);
       }
     }
     for (let y = 0; y < H + 1; y++) {
       for (let x = 0; x < W; x++) {
-        next_in_ey[y][x] = fixZero(-tN[(y + 1) % (H + 1)][x]);
+        next_in_ey[y][x] = fixZero(-tN[y][x]);
       }
     }
     this.in_ex = next_in_ex;
