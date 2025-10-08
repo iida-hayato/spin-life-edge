@@ -5,15 +5,126 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Spin-Life Edge Minimal</title>
     <style>
+      :root {
+        color-scheme: dark;
+      }
+
       body {
         margin: 0;
+        padding: 24px;
         background: #0f1112;
-        color: #fff;
-        font-family: system-ui, sans-serif;
+        color: #f4f4f5;
+        font-family: "ヒラギノ角ゴ ProN", "Yu Gothic", system-ui, sans-serif;
         display: flex;
         justify-content: center;
-        align-items: center;
+        align-items: flex-start;
         min-height: 100vh;
+        box-sizing: border-box;
+      }
+
+      #app {
+        width: min(100%, 960px);
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+        align-items: center;
+      }
+
+      .sim-shell {
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+        width: 100%;
+        align-items: center;
+      }
+
+      .canvas-wrapper {
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+        background: #050607;
+        overflow: hidden;
+      }
+
+      canvas {
+        display: block;
+      }
+
+      .control-panel {
+        width: 100%;
+        background: linear-gradient(145deg, rgba(28, 32, 36, 0.92), rgba(19, 22, 25, 0.92));
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        border-radius: 16px;
+        box-shadow: 0 20px 40px rgba(0, 0, 0, 0.4);
+        padding: 20px;
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+      }
+
+      .control-group {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 12px;
+      }
+
+      .control-group label {
+        font-size: 0.95rem;
+        font-weight: 600;
+        letter-spacing: 0.02em;
+      }
+
+      .button-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+
+      button,
+      select {
+        background: rgba(34, 38, 42, 0.9);
+        color: inherit;
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        border-radius: 8px;
+        padding: 8px 14px;
+        font-size: 0.95rem;
+        cursor: pointer;
+        transition: background 0.2s ease, border-color 0.2s ease, transform 0.1s ease;
+      }
+
+      button:hover,
+      select:hover {
+        border-color: rgba(255, 255, 255, 0.25);
+        background: rgba(44, 48, 52, 0.9);
+      }
+
+      button:active {
+        transform: translateY(1px);
+      }
+
+      button.active {
+        background: rgba(54, 170, 255, 0.25);
+        border-color: rgba(54, 170, 255, 0.7);
+      }
+
+      .step-display {
+        font-family: "Roboto Mono", "SFMono-Regular", Consolas, monospace;
+        font-size: 1.1rem;
+        letter-spacing: 0.02em;
+        padding: 6px 12px;
+        border-radius: 8px;
+        background: rgba(24, 26, 29, 0.9);
+        border: 1px solid rgba(255, 255, 255, 0.12);
+      }
+
+      @media (max-width: 600px) {
+        body {
+          padding: 16px;
+        }
+
+        .control-panel {
+          padding: 16px;
+        }
       }
     </style>
   </head>

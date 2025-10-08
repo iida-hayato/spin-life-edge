@@ -18,6 +18,84 @@ const FLOW_COLORS: Record<'positive' | 'negative', [number, number, number]> = {
   negative: [140, 210, 255],
 };
 
+interface InitialStateConfig {
+  id: string;
+  label: string;
+  setup(engine: Engine): void;
+}
+
+function clearCells(engine: Engine): void {
+  for (let y = 0; y < engine.H; y += 1) {
+    engine.cellLayer.s[y].fill(0);
+  }
+}
+
+const INITIAL_STATES: InitialStateConfig[] = [
+  {
+    id: 'random',
+    label: 'ランダム散布',
+    setup: (engine) => {
+      engine.randomize(0.45, 0.45);
+    },
+  },
+  {
+    id: 'striped',
+    label: '縞状フロー',
+    setup: (engine) => {
+      clearCells(engine);
+      for (let y = 0; y < engine.H; y += 1) {
+        const band = Math.floor(y / 6) % 3;
+        let state: CellState = 0;
+        if (band === 0) {
+          state = 1;
+        } else if (band === 1) {
+          state = -1;
+        }
+        for (let x = 0; x < engine.W; x += 1) {
+          engine.cellLayer.s[y][x] = state;
+        }
+      }
+    },
+  },
+  {
+    id: 'vortices',
+    label: '中心渦ペア',
+    setup: (engine) => {
+      clearCells(engine);
+      const cx = Math.floor(engine.W / 2);
+      const cy = Math.floor(engine.H / 2);
+
+      for (let dy = -8; dy <= 8; dy += 1) {
+        for (let dx = -8; dx <= 8; dx += 1) {
+          const distance = Math.hypot(dx, dy);
+          const x = (cx + dx + engine.W) % engine.W;
+          const y = (cy + dy + engine.H) % engine.H;
+          if (distance <= 3.2) {
+            engine.cellLayer.s[y][x] = 1;
+          } else if (distance > 3.2 && distance <= 6.4) {
+            engine.cellLayer.s[y][x] = -1;
+          }
+        }
+      }
+
+      const offsetX = Math.floor(engine.W * 0.22);
+      const offsetY = Math.floor(engine.H * 0.18);
+      for (let dy = -6; dy <= 6; dy += 1) {
+        for (let dx = -6; dx <= 6; dx += 1) {
+          const distance = Math.hypot(dx, dy);
+          const x = (cx - offsetX + dx + engine.W) % engine.W;
+          const y = (cy + offsetY + dy + engine.H) % engine.H;
+          if (distance <= 2.5) {
+            engine.cellLayer.s[y][x] = -1;
+          } else if (distance > 2.5 && distance <= 4.8) {
+            engine.cellLayer.s[y][x] = 1;
+          }
+        }
+      }
+    },
+  },
+];
+
 type EdgeOrientation = 'E' | 'S';
 function drawRotationEffect(p: p5, x: number, y: number, state: CellState, frameCount: number): void {
   const direction = state === 1 ? 1 : -1;
@@ -83,23 +161,171 @@ function drawEdgeFlow(
 
 export function runSketch(container?: HTMLElement): p5 {
   const engine = new Engine({ W: 96, H: 64, tau: 3, alpha: 1 });
-  engine.randomize();
+  let stepCount = 0;
+  let stepsPerFrame = 1;
+  let pendingSteps = 0;
+  let currentState = INITIAL_STATES[0];
+
+  const stateMap = new Map(INITIAL_STATES.map((state) => [state.id, state]));
+
+  const host = container ?? document.body;
+  if (container) {
+    container.innerHTML = '';
+  }
+
+  const shell = document.createElement('div');
+  shell.className = 'sim-shell';
+  host.appendChild(shell);
+
+  const canvasWrapper = document.createElement('div');
+  canvasWrapper.className = 'canvas-wrapper';
+  shell.appendChild(canvasWrapper);
+
+  const controlPanel = document.createElement('div');
+  controlPanel.className = 'control-panel';
+  shell.appendChild(controlPanel);
+
+  const controlGroup = document.createElement('div');
+  controlGroup.className = 'control-group';
+  const controlLabel = document.createElement('label');
+  controlLabel.textContent = 'シミュレーション制御';
+  controlGroup.appendChild(controlLabel);
+
+  const buttonRow = document.createElement('div');
+  buttonRow.className = 'button-row';
+  controlGroup.appendChild(buttonRow);
+  controlPanel.appendChild(controlGroup);
+
+  const createButton = (label: string): HTMLButtonElement => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = label;
+    buttonRow.appendChild(button);
+    return button;
+  };
+
+  const stopButton = createButton('停止');
+  const stepButton = createButton('ステップ実行');
+  const runButtons = new Map<number, HTMLButtonElement>();
+  runButtons.set(1, createButton('継続 x1'));
+  runButtons.set(3, createButton('継続 x3'));
+  runButtons.set(10, createButton('継続 x10'));
+
+  const stateGroup = document.createElement('div');
+  stateGroup.className = 'control-group';
+  const stateLabel = document.createElement('label');
+  stateLabel.htmlFor = 'initial-state';
+  stateLabel.textContent = '初期状態';
+  stateGroup.appendChild(stateLabel);
+
+  const stateSelect = document.createElement('select');
+  stateSelect.id = 'initial-state';
+  INITIAL_STATES.forEach((state) => {
+    const option = document.createElement('option');
+    option.value = state.id;
+    option.textContent = state.label;
+    stateSelect.appendChild(option);
+  });
+  stateGroup.appendChild(stateSelect);
+
+  const resetButton = document.createElement('button');
+  resetButton.type = 'button';
+  resetButton.textContent = 'リセット';
+  stateGroup.appendChild(resetButton);
+  controlPanel.appendChild(stateGroup);
+
+  const statusGroup = document.createElement('div');
+  statusGroup.className = 'control-group';
+  const stepLabel = document.createElement('label');
+  stepLabel.textContent = 'ステップ数';
+  statusGroup.appendChild(stepLabel);
+  const stepDisplay = document.createElement('span');
+  stepDisplay.className = 'step-display';
+  statusGroup.appendChild(stepDisplay);
+  controlPanel.appendChild(statusGroup);
+
+  const updateStepDisplay = (): void => {
+    stepDisplay.textContent = `ステップ数: ${stepCount.toLocaleString('ja-JP')}`;
+  };
+
+  const updateActiveButtons = (): void => {
+    if (stepsPerFrame === 0) {
+      stopButton.classList.add('active');
+    } else {
+      stopButton.classList.remove('active');
+    }
+    runButtons.forEach((button, speed) => {
+      if (stepsPerFrame === speed) {
+        button.classList.add('active');
+      } else {
+        button.classList.remove('active');
+      }
+    });
+  };
+
+  const applyInitialState = (id: string): void => {
+    const next = stateMap.get(id);
+    if (!next) {
+      return;
+    }
+    currentState = next;
+    next.setup(engine);
+    engine.edgeLayer.setOut(engine.cellLayer.emit());
+    stepCount = 0;
+    pendingSteps = 0;
+    stateSelect.value = id;
+    updateStepDisplay();
+  };
+
+  stopButton.addEventListener('click', () => {
+    stepsPerFrame = 0;
+    updateActiveButtons();
+  });
+
+  stepButton.addEventListener('click', () => {
+    pendingSteps += 1;
+  });
+
+  runButtons.forEach((button, speed) => {
+    button.addEventListener('click', () => {
+      stepsPerFrame = speed;
+      updateActiveButtons();
+    });
+  });
+
+  stateSelect.addEventListener('change', () => {
+    applyInitialState(stateSelect.value);
+  });
+
+  resetButton.addEventListener('click', () => {
+    applyInitialState(currentState.id);
+  });
+
+  updateActiveButtons();
+  applyInitialState(currentState.id);
+
+  const width = engine.W * CELL_SIZE;
+  const height = engine.H * CELL_SIZE;
 
   return new p5((p) => {
-    const width = engine.W * CELL_SIZE;
-    const height = engine.H * CELL_SIZE;
-
     p.setup = () => {
       const canvas = p.createCanvas(width, height);
-      if (container) {
-        canvas.parent(container);
-      }
+      canvas.parent(canvasWrapper);
       p.frameRate(30);
       p.noStroke();
     };
 
     p.draw = () => {
-      engine.step();
+      const stepsToRun = stepsPerFrame + pendingSteps;
+      if (stepsToRun > 0) {
+        for (let i = 0; i < stepsToRun; i += 1) {
+          engine.step();
+          stepCount += 1;
+        }
+        pendingSteps = 0;
+        updateStepDisplay();
+      }
+
       const { edgeLayer } = engine;
 
       for (let y = 0; y < engine.H; y += 1) {
@@ -128,8 +354,8 @@ export function runSketch(container?: HTMLElement): p5 {
 
     p.keyPressed = () => {
       if (p.key === 'r' || p.key === 'R') {
-        engine.randomize();
+        applyInitialState('random');
       }
     };
-  }, container);
+  }, canvasWrapper);
 }
