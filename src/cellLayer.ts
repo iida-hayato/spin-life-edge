@@ -68,7 +68,18 @@ export class CellLayer {
         const inS = ey[this.wrapY_edge(y + 1)][x] ?? 0;
         // 力の向きに応じて符号を反転
         const m = -inW + inN + inE - inS;
-        nextS[y][x] = m > this.tau ? 1 : m < -this.tau ? -1 : 0;
+        // セル自身のステータスで補正
+        const adjust = 3
+        const edge_count = 4
+        // test
+        this.tau = 1
+        if (this.s[y][x] === 1) {
+          nextS[y][x] = m >= edge_count + adjust ? 1 : m <= -edge_count - adjust  ? -1 : 0;
+        } else if (this.s[y][x] === -1) {
+          nextS[y][x] = m >= edge_count ? 1 : m <= -edge_count  ? -1 : 0;
+        } else {
+          nextS[y][x] = m > this.tau ? 1 : m < -this.tau ? -1 : 0;
+        }
       }
     }
     this.s = nextS;

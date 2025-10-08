@@ -23,7 +23,7 @@ export class Engine {
     this.edgeLayer = new EdgeLayer(this.W, this.H, this.lambda, this.alpha);
   }
 
-  randomize(pC = 0.48, pR = 0.48): void {
+  randomize(pC = 0.1, pR = 0.1): void {
     this.cellLayer.randomize(pC, pR);
     const out = this.cellLayer.emit();
     this.edgeLayer.setOut(out);

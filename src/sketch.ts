@@ -82,7 +82,7 @@ function drawEdgeFlow(
 }
 
 export function runSketch(container?: HTMLElement): p5 {
-  const engine = new Engine({ W: 96, H: 64, tau: 2, alpha: 1 });
+  const engine = new Engine({ W: 96, H: 64, tau: 3, alpha: 1 });
   engine.randomize();
 
   return new p5((p) => {

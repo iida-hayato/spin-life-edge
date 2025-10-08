@@ -83,15 +83,15 @@ export class EdgeLayer {
         }
       }
     // 3. toEdgeでクリップ
-    for (let y = 0; y < H; y++) {
-      for (let x = 0; x < W + 1; x++) {
-        this.in_ex[y][x] = toEdge(this.in_ex[y][x]);
-      }
-    }
-    for (let y = 0; y < H + 1; y++) {
-      for (let x = 0; x < W; x++) {
-        this.in_ey[y][x] = toEdge(this.in_ey[y][x]);
-      }
-    }
+    // for (let y = 0; y < H; y++) {
+    //   for (let x = 0; x < W + 1; x++) {
+    //     this.in_ex[y][x] = toEdge(this.in_ex[y][x]);
+    //   }
+    // }
+    // for (let y = 0; y < H + 1; y++) {
+    //   for (let x = 0; x < W; x++) {
+    //     this.in_ey[y][x] = toEdge(this.in_ey[y][x]);
+    //   }
+    // }
   }
 }
