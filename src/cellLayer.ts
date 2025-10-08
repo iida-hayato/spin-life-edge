@@ -72,14 +72,8 @@ export class CellLayer {
         const m = -inW + inN + inE - inS;
         // セル自身のステータスで補正
         const adjust = 2
-        this.tau = 2
-        if (this.s[y][x] === 1) {
-          nextS[y][x] = m >= adjust + this.tau ? 0 : m >= this.tau ? 1 : m <= -this.tau ? -1 : 0;
-        } else if (this.s[y][x] === -1) {
-          nextS[y][x] = m <= -adjust - this.tau ? 0 :m <= - this.tau ? -1 : m >= this.tau ? 1 : 0;
-        } else {
-          nextS[y][x] = m >= this.tau ? 1 : m <= -this.tau ? -1 : 0;
-        }
+        nextS[y][x] = m >= adjust + this.tau ? 0 : m >= this.tau ? 1 : m <= -adjust - this.tau ? 0 : m <= -this.tau ? -1 : 0;
+        
       }
     }
     this.s = nextS;
