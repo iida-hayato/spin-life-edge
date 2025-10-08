@@ -9,7 +9,7 @@ describe('Engine/CellLayer 固定点テスト', () => {
     engine.cellLayer.s[0][2] = 1;
     let out = engine.cellLayer.emit();
     engine.edgeLayer.setOut(out);
-    engine.edgeLayer.aggregateAndInteract();
+    engine.edgeLayer.aggregateAndInteract(engine.cellLayer.s);
     engine.cellLayer.updateFromEdges(engine.edgeLayer.in_ex, engine.edgeLayer.in_ey);
     expect(engine.cellLayer.s[0][0]).toBe(1);
     expect(engine.cellLayer.s[0][1]).toBe(-1);
@@ -22,7 +22,7 @@ describe('Engine/CellLayer 固定点テスト', () => {
     engine.cellLayer.s[0][2] = -1;
     let out = engine.cellLayer.emit();
     engine.edgeLayer.setOut(out);
-    engine.edgeLayer.aggregateAndInteract();
+    engine.edgeLayer.aggregateAndInteract(engine.cellLayer.s);
     engine.cellLayer.updateFromEdges(engine.edgeLayer.in_ex, engine.edgeLayer.in_ey);
     expect(engine.cellLayer.s[0][0]).toBe(-1);
     expect(engine.cellLayer.s[0][1]).toBe(1);
@@ -35,7 +35,7 @@ describe('Engine/CellLayer 固定点テスト', () => {
     engine.cellLayer.s[0][2] = 0;
     let out = engine.cellLayer.emit();
     engine.edgeLayer.setOut(out);
-    engine.edgeLayer.aggregateAndInteract();
+    engine.edgeLayer.aggregateAndInteract(engine.cellLayer.s);
     engine.cellLayer.updateFromEdges(engine.edgeLayer.in_ex, engine.edgeLayer.in_ey);
     expect(engine.cellLayer.s[0][0]).toBe(0);
     expect(engine.cellLayer.s[0][1]).toBe(0);

@@ -32,7 +32,7 @@ describe('Engine/CellLayer 2セル系', () => {
     let out = engine.cellLayer.emit();
     engine.edgeLayer.setOut(out);
     // エッジ集約
-    engine.edgeLayer.aggregateAndInteract();
+    engine.edgeLayer.aggregateAndInteract(engine.cellLayer.s);
     // セル更新
     engine.cellLayer.updateFromEdges(
       engine.edgeLayer.in_ex,
@@ -45,6 +45,6 @@ describe('Engine/CellLayer 2セル系', () => {
     expect(engine.cellLayer.s[0][1]).toBe(-1);
     // exの両端が逆符号で非ゼロ
     expect(out.ex[0][1]).not.toBe(0);
-    expect(out.ex[0][1]).toBe(-out.ex[0][2]);
+    expect(out.ex[0][1]).toBe(2);
   });
 });

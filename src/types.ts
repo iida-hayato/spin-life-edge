@@ -10,3 +10,9 @@ export interface Params {
 }
 
 export type Matrix<T = number> = T[][];
+
+export const EDGE_PATTERN: Record<CellState, { E: EdgeState; W: EdgeState; N: EdgeState; S: EdgeState }> = {
+  0: { E: 0, W: 0, N: 0, S: 0 },
+  1: { E: 1, W: -1, N: 1, S: -1 },
+  "-1": { E: -1, W: 1, N: -1, S: 1 },
+};
