@@ -10,17 +10,10 @@ https://github.com/user-attachments/assets/1a758d26-ad29-4cdb-9fd0-44c666353048
 
 Spin Life Edge is an extended cellular automaton model inspired by physical spin systems and edge flows. It generalizes the classical cellular automaton by introducing:
 
-- **Spin states** for each cell (0: inactive, +1: positive spin, -1: negative spin)
-- **Edge flows** between cells, representing local interactions and transport phenomena
-- **Flexible interaction rules** that can mimic physical effects such as diffusion, current, or spin exchange
+- **Spin states** for each cell (0: inactive, +1: clockwise spin, -1: revese clockwise spin)
+- **Edge flows** Cells generate flow on surrounding edges, and edges influenced by cells influence adjacent edges.
+<img width="139" height="127" src="https://github.com/user-attachments/assets/41d0f388-930b-4939-95f3-c5873f45b4e6" />
 
-## Physical Motivation
-
-This model is motivated by phenomena in statistical physics, such as the Ising model, but extends it by explicitly modeling edge flows (currents) and their feedback to cell states. The system can be interpreted as a minimal model for studying:
-
-- Spin transport and local conservation laws
-- Emergent patterns from local interactions
-- Nonequilibrium steady states
 
 ### ClockCell(cell state=1)
 <img width="138" height="153" alt="スクリーンショット 2025-10-08 22 48 50" src="https://github.com/user-attachments/assets/580b7618-386b-4482-83d2-0d4ee8f306a4" />
@@ -32,9 +25,9 @@ This model is motivated by phenomena in statistical physics, such as the Ising m
 
 ### Key Parameters
 
-- `tau`: Threshold for state transitions (analogous to temperature or field)
-- `adjust`: Buffer parameter for excessive rotation. If the net force exceeds `adjust + tau` or is less than `-adjust - tau`, the cell becomes inactive (stopped state). This prevents runaway rotation and mimics damping/friction.
-- `alpha`: Range of edge influence (0: local, 1: includes neighbors)
+- `tau`: Threshold for state transitions (analogous to temperature or field).If the net edge-flow foce exceed `tau` or is less than `tau`, the cell becomes Clockewise(+1) or ReverseClockwise(-1).
+- `adjust`: Buffer parameter for excessive rotation. If the net edge-flow force exceeds `adjust + tau` or is less than `-adjust - tau`, the cell becomes inactive (stopped state). This prevents runaway rotation and mimics damping/friction.
+- `alpha`: Range of edge influence (0: local, 1: includes neighbors).this is only implemented for 0 adn 1.
 
 
 
