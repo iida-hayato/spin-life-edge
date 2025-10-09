@@ -1,0 +1,243 @@
+# Spin-Life Edge (Minimal) — README
+
+> **目的**
+> “セル（C/R/S）⇄辺（±1/0 の風）”の**二層・二相**モデルを最小構成で検証するためのプロジェクト。
+> p5.ts（TypeScript＋p5.js）でブラウザ上に実装し、GitHub Pages で公開できるテンプレートです。
+
+---
+
+## 1. 概要
+
+* **セル状態**: `0=Stop`, `1=Clock(C)`, `2=Reverse(R)`
+* **辺状態**: 向き(WestToEast, SouthToNorth)に沿った `+1/-1/0` の流れ
+  * 例: `+1` は西→東 or 南→北への流れ、`-1` は逆向き、`0` は静止
+* **1 tick の流れ**（同期更新・ダブルバッファ）
+ただし今後、偶数tickと奇数tickでセルと辺を順番に更新する案もあり
+  1. **Edge集約**：辺が**隣接セル内の**の情報を取り込み、中間値を作る
+  2. **Edge相互作用**：打ち消し・飽和など**辺同士の衝突則**を適用
+  3. **Edge→Cell 反映**：セルは**入射辺の合計** `m` に閾値 `τ` を当てて C/R/S へ更新
+  4. **Cell→Edge 生成**：新しいセル状態から**出射辺**を初期化（次 tick の入力を作る）
+
+---
+
+## 2. 仕様
+
+### 2.1 格子・境界
+
+* 格子: 2D 正方格子（幅 `W` × 高さ `H`）
+* 近傍: von Neumann（上下左右）
+* 境界: **トーラス**（周期境界）
+
+### 2.2 状態
+
+```ts
+type CellState = 0 | 1 | -1; // 0=Stop, 1=Clock, -1=Reverse
+
+// 出射エッジ（各セルから 4 方向へ）
+outE[y][x]: number; // +1/-1/0
+outW[y][x]: number;
+outN[y][x]: number;
+outS[y][x]: number;
+```
+
+### 2.3 更新則（厳密）
+
+**(A) Edge集約**
+セル (x,y) の渦方向に合わせてエッジへの影響を与える：
+
+0: 停止 → 影響なし
+1: 時計回り 
+  → 東へ -1 (北から南への風)
+  → 西へ +1 (南から北への風)
+  → 北へ +1 (西から東への風)
+  → 南へ -1 (東から西への風)
+-1: 反時計回り
+  → 東へ +1 (南から北への風)
+  → 西へ -1 (北から南への風)
+  → 北へ +1 (東から西への風)
+  → 南へ -1 (西から東への風)
+
+
+(オプションで、影響を与えるセルを周囲 `λ` マスまで拡張可にしておく)
+
+**(B) Edge相互作用（打ち消し／飽和）**
+影響を合算。+-0は0に収束させる
+シンプル版はsign和：
+
+（オプションで飽和和 `clip(tmp, -cmax, cmax)` も可）
+
+**(C) エッジからセルへ **
+各セルで周囲のエッジを集計:
+シンプル版はsign和：
+
+セルからみて東のエッジ -> inE  
+セルからみて西のエッジ -> inW
+セルからみて北のエッジ -> inN
+セルからみて南のエッジ -> inS
+
+集計: `m = inE + inW - inN - inS`
+
+> **物理的イメージ**  
+> あるセルがClockの場合、周囲のエッジには時計回りの風が吹く。  
+> そのエッジの効果が隣のセルに伝播するとき、**力のかかる方向は逆**なので、隣接セルでは反時計回りの渦になる。  
+> さらに隣接セルも同様のロジックで時計回りになる（交互に反転して伝播）。
+
+**(D) Edge→Cell 反映（outer-totalistic 風）**
+```ts
+nextCell =
+  m >  τ ? 1 :
+  m < -τ ? -1 :
+           0 ;
+```
+
+* 既定 `τ=0`（引き分けは Stop）。`τ≥1` で境界のギザ抑制。
+
+---
+
+## 3. 実装内容（最小）
+
+### 3.1 ディレクトリ構成
+
+```
+spin-life-edge/
+  ├── src/
+  │   ├── engine.ts     # ルール実装（状態・step関数）
+  │   ├── sketch.ts     # p5.ts描画＆簡易UI
+  │   └── types.ts      # 型（任意）
+  ├── index.html
+  ├── vite.config.ts    # GitHub Pages 対応(base:'./')
+  ├── package.json
+  └── README.md
+```
+
+### 3.2 主要 API（engine）
+
+```ts
+export interface Params { W:number; H:number; tau:number; lambda?:number; alpha?:number; }
+export class Engine {
+  constructor(p: Params);
+  randomize(pC=0.48, pR=0.48): void; // 初期化
+  step(): void;                      // 1 tick 実行（A→B→C→D→E）
+  // 公開フィールド: s(セル), outE/outW/outN/outS
+}
+```
+
+### 3.3 UI（sketch）
+
+* キー操作:
+
+  * `Space`: 手動 step
+  * `r`: ランダム初期化
+  * `t/T`: `tau` -/+
+  * `l/L`: `lambda` -/+
+  * `f/F`: tick-per-frame -/+
+* キャンバス: セル塗り潰し（Stop=暗、Clock=青系、Reverse=赤系）
+
+---
+
+## 4. セットアップ
+
+```bash
+# 1) 生成
+npm create vite@latest spin-life-edge -- --template vanilla-ts
+cd spin-life-edge
+npm i p5
+
+# 2) ファイルを配置（src/engine.ts, src/sketch.ts, index.html, vite.config.ts）
+
+# 3) 実行
+npm run dev
+
+# 4) ビルド & 公開（GitHub Pages）
+npm run build            # dist/ 生成
+# もしくは outDir を docs/ にして Pages: main /docs を選択
+```
+
+`vite.config.ts`（GitHub Pages の相対パス対策）:
+
+```ts
+import { defineConfig } from 'vite';
+export default defineConfig({ base: './' });
+```
+
+---
+
+## 5. 技術方針
+
+* **TypeScript / p5.js**
+
+  * ブラウザ即動作、共有が容易。
+  * ルール（`engine.ts`）と描画（`sketch.ts`）を**厳密に分離**し、アルゴリズム差し替えを容易にする。
+
+* **同期更新・ダブルバッファ**
+
+  * すべての読みは時刻 `t`、書きは `t+Δ`（作業→次）で行い、レース条件を排除。
+
+* **O(WH)** 実装
+
+  * 各相が格子サイズに線形でスケール。ブラウザで 200×150 程度なら快適。
+
+* **パラメータの少なさ**
+
+  * 最小は `τ, λ, α` の 3 つ。徐々に**衝突則・ノイズ**を足して相図を拡張する。
+
+---
+
+## 6. 拡張ロードマップ（任意）
+
+1. **衝突則のバリエーション**
+
+* 完全打ち消し / 優勢符号 / 飽和和（`cmax`）/ 摩擦（減衰 `γ`）
+
+2. **セル側の慣性**
+
+* 「自己票」重み `w` を導入： `m' = m + w*[x==C] - w*[x==R]`
+
+3. **確率ノイズ**
+
+* 確率 `ε` でセル or 辺をランダムフリップ（臨界性探索）
+
+4. **近傍の多様化**
+
+* Moore 8 近傍（セル集計のみ）／辺チャンネルの追加（NE/SE/NW/SW）
+
+5. **メトリクス**
+
+* C/R 比、界面長、循環ヒートマップ `ω = E - N - W + S`、自己相関、到達時間
+
+6. **出力**
+
+* 連番 PNG → GIF、CSV/JSON ログ（`docs/` に置いて Pages で閲覧）
+
+---
+
+## 7. テスト方針（軽量）
+
+* **決定性**: 同一 seed とパラメータで**完全再現**
+* **不変量チェック**（例）
+
+  * `τ=∞` なら全 Stop に収束
+  * 全 C / 全 R / 全 S は**固定点**であること
+* **単発ユニット**
+
+  * 1 セルに C を置いたとき、次 tick の影響が 8 方向に及ぶ（λ>0）
+  * 打ち消し則: 逆向き同強度で 0 になること
+
+---
+
+## 8. ライセンス（例）
+
+MIT License（任意で変更可）
+
+---
+
+## 9. GitHub Pages 公開メモ
+
+- 公開状態のタスク整理は `docs/github-pages-todo.md` を参照
+- 自動デプロイは GitHub Actions `Deploy to GitHub Pages` ワークフローを利用
+- 初回公開時は GitHub のリポジトリ設定で Pages の公開元を `GitHub Actions` に切り替える必要あり
+- 公開 URL が確定したら README の冒頭に追記すると利用者が迷わない
+
+---
+
+
