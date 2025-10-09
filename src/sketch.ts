@@ -211,6 +211,75 @@ export function runSketch(container?: HTMLElement): p5 {
   runButtons.set(3, createButton('Run x3'));
   runButtons.set(10, createButton('Run x10'));
 
+  const parameterGroup = document.createElement('div');
+  parameterGroup.className = 'control-group';
+  const parameterLabel = document.createElement('label');
+  parameterLabel.textContent = 'Parameters';
+  parameterGroup.appendChild(parameterLabel);
+
+  const createNumberControl = (
+    name: string,
+    initialValue: number,
+    options: { min?: number; step?: string; onChange: (value: number) => void },
+  ) => {
+    const wrapper = document.createElement('div');
+    wrapper.className = 'number-control';
+
+    const caption = document.createElement('span');
+    caption.className = 'number-control__label';
+    caption.textContent = name;
+    wrapper.appendChild(caption);
+
+    const input = document.createElement('input');
+    input.type = 'number';
+    input.className = 'number-control__input';
+    let currentValue = initialValue;
+    input.value = currentValue.toString();
+    if (options.step) {
+      input.step = options.step;
+    }
+    if (options.min !== undefined) {
+      input.min = options.min.toString();
+    }
+
+    const applyValue = () => {
+      const nextValue = Number(input.value);
+      if (!Number.isFinite(nextValue)) {
+        input.value = currentValue.toString();
+        return;
+      }
+      const clamped = options.min !== undefined ? Math.max(options.min, nextValue) : nextValue;
+      currentValue = clamped;
+      options.onChange(clamped);
+      input.value = currentValue.toString();
+    };
+
+    input.addEventListener('change', applyValue);
+
+    wrapper.appendChild(input);
+    return { wrapper, input };
+  };
+
+  const tauControl = createNumberControl('Tau', engine.tau, {
+    min: 0,
+    step: '1',
+    onChange: (value) => {
+      engine.setTau(value);
+    },
+  });
+
+  const adjustControl = createNumberControl('Adjust', engine.adjust, {
+    min: 0,
+    step: '0.5',
+    onChange: (value) => {
+      engine.setAdjust(value);
+    },
+  });
+
+  parameterGroup.appendChild(tauControl.wrapper);
+  parameterGroup.appendChild(adjustControl.wrapper);
+  controlPanel.appendChild(parameterGroup);
+
   const stateGroup = document.createElement('div');
   stateGroup.className = 'control-group';
   const stateLabel = document.createElement('label');

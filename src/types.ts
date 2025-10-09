@@ -5,6 +5,7 @@ export interface Params {
   W: number;
   H: number;
   tau: number;
+  adjust?: number;
   lambda?: number;
   alpha?: number;
 }
