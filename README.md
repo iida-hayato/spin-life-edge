@@ -1,4 +1,10 @@
-# Spin Life Edge
+# Spin Life Game
+https://iida-hayato.github.io/spin-life-edge/
+
+
+
+https://github.com/user-attachments/assets/1a758d26-ad29-4cdb-9fd0-44c666353048
+
 
 ## Overview
 
@@ -16,8 +22,15 @@ This model is motivated by phenomena in statistical physics, such as the Ising m
 - Emergent patterns from local interactions
 - Nonequilibrium steady states
 
+### ClockCell(cell state=1)
+<img width="138" height="153" alt="スクリーンショット 2025-10-08 22 48 50" src="https://github.com/user-attachments/assets/580b7618-386b-4482-83d2-0d4ee8f306a4" />
 
-## Key Parameters
+
+### ReverseClockCell(cell state=-1)
+<img width="139" height="127" alt="スクリーンショット 2025-10-08 22 48 53" src="https://github.com/user-attachments/assets/0e786511-3fb4-413f-9688-f14ca896d43c" />
+
+
+### Key Parameters
 
 - `tau`: Threshold for state transitions (analogous to temperature or field)
 - `adjust`: Buffer parameter for excessive rotation. If the net force exceeds `adjust + tau` or is less than `-adjust - tau`, the cell becomes inactive (stopped state). This prevents runaway rotation and mimics damping/friction.
