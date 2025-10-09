@@ -270,7 +270,7 @@ export function runSketch(container?: HTMLElement): p5 {
 
   const adjustControl = createNumberControl('Adjust', engine.adjust, {
     min: 0,
-    step: '0.5',
+    step: '1',
     onChange: (value) => {
       engine.setAdjust(value);
     },
