@@ -80,6 +80,36 @@
         gap: 8px;
       }
 
+      .number-control {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .number-control__label {
+        font-size: 0.9rem;
+        font-weight: 500;
+        letter-spacing: 0.02em;
+      }
+
+      .number-control__input {
+        background: rgba(34, 38, 42, 0.9);
+        color: inherit;
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        border-radius: 8px;
+        padding: 6px 10px;
+        font-size: 0.95rem;
+        width: 80px;
+        transition: border-color 0.2s ease, background 0.2s ease;
+      }
+
+      .number-control__input:hover,
+      .number-control__input:focus {
+        border-color: rgba(255, 255, 255, 0.25);
+        background: rgba(44, 48, 52, 0.9);
+        outline: none;
+      }
+
       button,
       select {
         background: rgba(34, 38, 42, 0.9);

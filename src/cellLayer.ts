@@ -7,14 +7,32 @@ const zero = (w: number, h: number): Matrix<EdgeState> =>
 export class CellLayer {
   readonly W: number;
   readonly H: number;
-  readonly tau: number;
+  private _tau: number;
+  private _adjust: number;
   s: Matrix<CellState>;
 
-  constructor(W: number, H: number, tau: number) {
+  constructor(W: number, H: number, tau: number, adjust = 2) {
     this.W = W;
     this.H = H;
-    this.tau = tau;
+    this._tau = tau;
+    this._adjust = adjust;
     this.s = Array.from({length: H}, () => Array<CellState>(W).fill(0));
+  }
+
+  get tau(): number {
+    return this._tau;
+  }
+
+  set tau(value: number) {
+    this._tau = value;
+  }
+
+  get adjust(): number {
+    return this._adjust;
+  }
+
+  set adjust(value: number) {
+    this._adjust = value;
   }
 
   randomize(pC = 0.48, pR = 0.48): void {
@@ -71,9 +89,9 @@ export class CellLayer {
         // 力の向きに応じて符号を反転
         const m = -inW + inN + inE - inS;
         // セル自身のステータスで補正
-        const adjust = 2
-        nextS[y][x] = m >= adjust + this.tau ? 0 : m >= this.tau ? 1 : m <= -adjust - this.tau ? 0 : m <= -this.tau ? -1 : 0;
-        
+        const adjust = this._adjust;
+        const tau = this._tau;
+        nextS[y][x] = m >= adjust + tau ? 0 : m >= tau ? 1 : m <= -adjust - tau ? 0 : m <= -tau ? -1 : 0;
       }
     }
     this.s = nextS;
