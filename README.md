@@ -29,8 +29,6 @@ This model is motivated by phenomena in statistical physics, such as the Ising m
 ### ReverseClockCell(cell state=-1)
 <img width="139" height="127" alt="スクリーンショット 2025-10-08 22 48 53" src="https://github.com/user-attachments/assets/0e786511-3fb4-413f-9688-f14ca896d43c" />
 
-## Edge Effect
-
 
 ### Key Parameters
 
@@ -69,3 +67,26 @@ if adjust + tau >= m then 0 (stop)
 - **CellLayer**: Manages the spin state of each cell and emits edge contributions based on the current configuration.
 - **EdgeLayer**: Aggregates edge flows, applies local interactions (including extended neighborhood effects), and feeds back to the cell layer.
 - **Engine**: Orchestrates the update cycle, randomization, and parameter management.
+
+
+## Observations
+- We observed a number of glider-like structures that appear to achieve self-regeneration — they preserve their core pattern while moving or reproducing.
+- Through parameter scanning over tau ∈ [0, 5] and adjust ∈ [0, 5], such self-replicating behavior consistently emerged only at (tau=3, adjust=2).
+- When adjust is set to a very high value (i.e., when overpopulation death is effectively disabled), the system quickly becomes chaotic.
+  - This suggests that an upper limit mechanism is essential for the emergence of self-organized structures.
+
+- Please try adjusting the parameters on the web demo
+  https://iida-hayato.github.io/spin-life-edge/
+
+
+## Toward Generalize
+- This model was inspired by spin and flow phenomena in physics. Conceptually, it generalizes the interaction structure by introducing explicit edge adjacency and multi-level feedback:
+  - Cell → Edge:
+    - Each cell affects its adjacent edges.
+    - In this prototype, two kinds of effects are defined depending on the cell’s spin type.
+  - Edge ↔ Edge (Edge adjacency):
+    - Edges also interact with their neighboring edges.
+    - In this version, each edge propagates influence to its x- and y-axis edges.
+  - Edge → Cell (Feedback):
+    - Aggregated edge flows feed back into the cell layer, causing state transitions according to the threshold `tau`. 
+  
