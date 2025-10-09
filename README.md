@@ -30,7 +30,6 @@ This model is motivated by phenomena in statistical physics, such as the Ising m
 <img width="139" height="127" alt="スクリーンショット 2025-10-08 22 48 53" src="https://github.com/user-attachments/assets/0e786511-3fb4-413f-9688-f14ca896d43c" />
 
 ## Edge Effect
-<img width="139" height="127" alt="スクリーンショット 2025-10-08 22 48 53" src="[https://github.com/user-attachments/assets/0e786511-3fb4-413f-9688-f14ca896d43c](https://github.com/user-attachments/assets/41d0f388-930b-4939-95f3-c5873f45b4e6)" />
 
 
 ### Key Parameters
@@ -59,7 +58,8 @@ if adjust + tau >= m then 0 (stop)
 ### Update Cycle
 
 1. Each cell emits edge contributions according to its spin state.
-2. EdgeLayer aggregates these, possibly spreading influence to neighbors (controlled by `alpha`).
+2. EdgeLayer aggregates these, possibly spreading influence to neighbors.
+  - effect image <img width="139" height="127" src="[https://github.com/user-attachments/assets/0e786511-3fb4-413f-9688-f14ca896d43c](https://github.com/user-attachments/assets/41d0f388-930b-4939-95f3-c5873f45b4e6)" />
 3. CellLayer updates cell states based on the net edge flows and threshold `tau`.
 
 ## Implementation Details
