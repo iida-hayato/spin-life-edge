@@ -1,4 +1,4 @@
-# Spin Life Game
+# Spin Life Edge (Minimal)
 https://iida-hayato.github.io/spin-life-edge/
 
 
