@@ -59,7 +59,7 @@ if adjust + tau >= m then 0 (stop)
 
 1. Each cell emits edge contributions according to its spin state.
 2. EdgeLayer aggregates these, possibly spreading influence to neighbors.
-  - effect image <img width="139" height="127" src="[https://github.com/user-attachments/assets/0e786511-3fb4-413f-9688-f14ca896d43c](https://github.com/user-attachments/assets/41d0f388-930b-4939-95f3-c5873f45b4e6)" />
+  - effect image <img width="139" height="127" src="https://github.com/user-attachments/assets/41d0f388-930b-4939-95f3-c5873f45b4e6" />
 3. CellLayer updates cell states based on the net edge flows and threshold `tau`.
 
 ## Implementation Details
