@@ -1,4 +1,4 @@
-# Spin Life Edge
+# Spin Life Game
 https://iida-hayato.github.io/spin-life-edge/
 
 
