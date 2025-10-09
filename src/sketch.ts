@@ -160,11 +160,17 @@ function drawEdgeFlow(
 }
 
 export function runSketch(container?: HTMLElement): p5 {
-  const engine = new Engine({ W: 96, H: 64, tau: 3, alpha: 1 });
+  let engine = new Engine({ W: 96, H: 64, tau: 3, alpha: 1 });
   let stepCount = 0;
   let stepsPerFrame = 1;
   let pendingSteps = 0;
   let currentState = INITIAL_STATES[0];
+  let p5Instance: p5 | null = null;
+
+  type NumberControlElements = { wrapper: HTMLDivElement; input: HTMLInputElement };
+  let widthControl: NumberControlElements;
+  let heightControl: NumberControlElements;
+  let stepDisplay: HTMLSpanElement | null = null;
 
   const stateMap = new Map(INITIAL_STATES.map((state) => [state.id, state]));
 
@@ -217,10 +223,19 @@ export function runSketch(container?: HTMLElement): p5 {
   parameterLabel.textContent = 'Parameters';
   parameterGroup.appendChild(parameterLabel);
 
+  const getCanvasWidth = () => engine.W * CELL_SIZE;
+  const getCanvasHeight = () => engine.H * CELL_SIZE;
+
   const createNumberControl = (
     name: string,
     initialValue: number,
-    options: { min?: number; step?: string; onChange: (value: number) => void },
+    options: {
+      min?: number;
+      max?: number;
+      step?: string;
+      normalize?: (value: number) => number;
+      onChange: (value: number) => void;
+    },
   ) => {
     const wrapper = document.createElement('div');
     wrapper.className = 'number-control';
@@ -241,6 +256,9 @@ export function runSketch(container?: HTMLElement): p5 {
     if (options.min !== undefined) {
       input.min = options.min.toString();
     }
+    if (options.max !== undefined) {
+      input.max = options.max.toString();
+    }
 
     const applyValue = () => {
       const nextValue = Number(input.value);
@@ -248,9 +266,16 @@ export function runSketch(container?: HTMLElement): p5 {
         input.value = currentValue.toString();
         return;
       }
-      const clamped = options.min !== undefined ? Math.max(options.min, nextValue) : nextValue;
-      currentValue = clamped;
-      options.onChange(clamped);
+      let clamped = nextValue;
+      if (options.min !== undefined) {
+        clamped = Math.max(options.min, clamped);
+      }
+      if (options.max !== undefined) {
+        clamped = Math.min(options.max, clamped);
+      }
+      const normalized = options.normalize ? options.normalize(clamped) : clamped;
+      currentValue = normalized;
+      options.onChange(normalized);
       input.value = currentValue.toString();
     };
 
@@ -258,6 +283,42 @@ export function runSketch(container?: HTMLElement): p5 {
 
     wrapper.appendChild(input);
     return { wrapper, input };
+  };
+
+  const syncWorldSizeInputs = (): void => {
+    if (widthControl) {
+      widthControl.input.value = engine.W.toString();
+    }
+    if (heightControl) {
+      heightControl.input.value = engine.H.toString();
+    }
+  };
+
+  const resetStepCounters = (): void => {
+    stepCount = 0;
+    pendingSteps = 0;
+    updateStepDisplay();
+  };
+
+  const rebuildEngine = (nextW: number, nextH: number): void => {
+    const width = Math.max(1, Math.floor(nextW));
+    const height = Math.max(1, Math.floor(nextH));
+    if (width === engine.W && height === engine.H) {
+      syncWorldSizeInputs();
+      return;
+    }
+    const { tau } = engine;
+    const adjust = engine.adjust;
+    const lambda = engine.lambda;
+    const alpha = engine.alpha;
+    engine = new Engine({ W: width, H: height, tau, adjust, lambda, alpha });
+    currentState.setup(engine);
+    engine.edgeLayer.setOut(engine.cellLayer.emit());
+    syncWorldSizeInputs();
+    resetStepCounters();
+    if (p5Instance) {
+      p5Instance.resizeCanvas(getCanvasWidth(), getCanvasHeight());
+    }
   };
 
   const tauControl = createNumberControl('Tau', engine.tau, {
@@ -279,6 +340,34 @@ export function runSketch(container?: HTMLElement): p5 {
   parameterGroup.appendChild(tauControl.wrapper);
   parameterGroup.appendChild(adjustControl.wrapper);
   controlPanel.appendChild(parameterGroup);
+
+  const sizeGroup = document.createElement('div');
+  sizeGroup.className = 'control-group';
+  const sizeLabel = document.createElement('label');
+  sizeLabel.textContent = 'World Size';
+  sizeGroup.appendChild(sizeLabel);
+
+  widthControl = createNumberControl('Width', engine.W, {
+    min: 8,
+    step: '1',
+    normalize: (value) => Math.round(value),
+    onChange: (value) => {
+      rebuildEngine(value, engine.H);
+    },
+  });
+
+  heightControl = createNumberControl('Height', engine.H, {
+    min: 8,
+    step: '1',
+    normalize: (value) => Math.round(value),
+    onChange: (value) => {
+      rebuildEngine(engine.W, value);
+    },
+  });
+
+  sizeGroup.appendChild(widthControl.wrapper);
+  sizeGroup.appendChild(heightControl.wrapper);
+  controlPanel.appendChild(sizeGroup);
 
   const stateGroup = document.createElement('div');
   stateGroup.className = 'control-group';
@@ -308,13 +397,15 @@ export function runSketch(container?: HTMLElement): p5 {
   const stepLabel = document.createElement('label');
   stepLabel.textContent = 'Step Count';
   statusGroup.appendChild(stepLabel);
-  const stepDisplay = document.createElement('span');
+  stepDisplay = document.createElement('span');
   stepDisplay.className = 'step-display';
   statusGroup.appendChild(stepDisplay);
   controlPanel.appendChild(statusGroup);
 
   const updateStepDisplay = (): void => {
-    stepDisplay.textContent = `Step Count: ${stepCount.toLocaleString('en-US')}`;
+    if (stepDisplay) {
+      stepDisplay.textContent = `Step Count: ${stepCount.toLocaleString('en-US')}`;
+    }
   };
 
   const updateActiveButtons = (): void => {
@@ -340,10 +431,8 @@ export function runSketch(container?: HTMLElement): p5 {
     currentState = next;
     next.setup(engine);
     engine.edgeLayer.setOut(engine.cellLayer.emit());
-    stepCount = 0;
-    pendingSteps = 0;
+    resetStepCounters();
     stateSelect.value = id;
-    updateStepDisplay();
   };
 
   stopButton.addEventListener('click', () => {
@@ -373,12 +462,9 @@ export function runSketch(container?: HTMLElement): p5 {
   updateActiveButtons();
   applyInitialState(currentState.id);
 
-  const width = engine.W * CELL_SIZE;
-  const height = engine.H * CELL_SIZE;
-
-  return new p5((p) => {
+  const sketch = new p5((p) => {
     p.setup = () => {
-      const canvas = p.createCanvas(width, height);
+      const canvas = p.createCanvas(getCanvasWidth(), getCanvasHeight());
       canvas.parent(canvasWrapper);
       p.frameRate(30);
       p.noStroke();
@@ -427,4 +513,7 @@ export function runSketch(container?: HTMLElement): p5 {
       }
     };
   }, canvasWrapper);
+
+  p5Instance = sketch;
+  return sketch;
 }
