@@ -36,6 +36,8 @@ This model is motivated by phenomena in statistical physics, such as the Ising m
 
 - `tau`: Threshold for state transitions (analogous to temperature or field)
 - `adjust`: Buffer parameter for excessive rotation. If the net force exceeds `adjust + tau` or is less than `-adjust - tau`, the cell becomes inactive (stopped state). This prevents runaway rotation and mimics damping/friction.
+- `alpha`: Range of edge influence (0: local, 1: includes neighbors)
+
 
 
 ## State Transition Rule
