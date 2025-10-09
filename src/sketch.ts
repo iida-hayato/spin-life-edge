@@ -33,14 +33,14 @@ function clearCells(engine: Engine): void {
 const INITIAL_STATES: InitialStateConfig[] = [
   {
     id: 'random',
-    label: 'ランダム散布',
+    label: 'Random',
     setup: (engine) => {
       engine.randomize(0.45, 0.45);
     },
   },
   {
     id: 'striped',
-    label: '縞状フロー',
+    label: 'Striped Flow',
     setup: (engine) => {
       clearCells(engine);
       for (let y = 0; y < engine.H; y += 1) {
@@ -59,7 +59,7 @@ const INITIAL_STATES: InitialStateConfig[] = [
   },
   {
     id: 'vortices',
-    label: '中心渦ペア',
+    label: 'Central Vortex Pair',
     setup: (engine) => {
       clearCells(engine);
       const cx = Math.floor(engine.W / 2);
@@ -188,7 +188,7 @@ export function runSketch(container?: HTMLElement): p5 {
   const controlGroup = document.createElement('div');
   controlGroup.className = 'control-group';
   const controlLabel = document.createElement('label');
-  controlLabel.textContent = 'シミュレーション制御';
+  controlLabel.textContent = 'Simulation Controls';
   controlGroup.appendChild(controlLabel);
 
   const buttonRow = document.createElement('div');
@@ -204,18 +204,18 @@ export function runSketch(container?: HTMLElement): p5 {
     return button;
   };
 
-  const stopButton = createButton('停止');
-  const stepButton = createButton('ステップ実行');
+  const stopButton = createButton('Stop');
+  const stepButton = createButton('Step');
   const runButtons = new Map<number, HTMLButtonElement>();
-  runButtons.set(1, createButton('継続 x1'));
-  runButtons.set(3, createButton('継続 x3'));
-  runButtons.set(10, createButton('継続 x10'));
+  runButtons.set(1, createButton('Run x1'));
+  runButtons.set(3, createButton('Run x3'));
+  runButtons.set(10, createButton('Run x10'));
 
   const stateGroup = document.createElement('div');
   stateGroup.className = 'control-group';
   const stateLabel = document.createElement('label');
   stateLabel.htmlFor = 'initial-state';
-  stateLabel.textContent = '初期状態';
+  stateLabel.textContent = 'Initial State';
   stateGroup.appendChild(stateLabel);
 
   const stateSelect = document.createElement('select');
@@ -230,14 +230,14 @@ export function runSketch(container?: HTMLElement): p5 {
 
   const resetButton = document.createElement('button');
   resetButton.type = 'button';
-  resetButton.textContent = 'リセット';
+  resetButton.textContent = 'Reset';
   stateGroup.appendChild(resetButton);
   controlPanel.appendChild(stateGroup);
 
   const statusGroup = document.createElement('div');
   statusGroup.className = 'control-group';
   const stepLabel = document.createElement('label');
-  stepLabel.textContent = 'ステップ数';
+  stepLabel.textContent = 'Step Count';
   statusGroup.appendChild(stepLabel);
   const stepDisplay = document.createElement('span');
   stepDisplay.className = 'step-display';
@@ -245,7 +245,7 @@ export function runSketch(container?: HTMLElement): p5 {
   controlPanel.appendChild(statusGroup);
 
   const updateStepDisplay = (): void => {
-    stepDisplay.textContent = `ステップ数: ${stepCount.toLocaleString('ja-JP')}`;
+    stepDisplay.textContent = `Step Count: ${stepCount.toLocaleString('en-US')}`;
   };
 
   const updateActiveButtons = (): void => {
