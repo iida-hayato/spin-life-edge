@@ -16,17 +16,29 @@ This model is motivated by phenomena in statistical physics, such as the Ising m
 - Emergent patterns from local interactions
 - Nonequilibrium steady states
 
-## Implementation Details
 
-- **CellLayer**: Manages the spin state of each cell and emits edge contributions based on the current configuration.
-- **EdgeLayer**: Aggregates edge flows, applies local interactions (including extended neighborhood effects), and feeds back to the cell layer.
-- **Engine**: Orchestrates the update cycle, randomization, and parameter management.
-
-### Key Parameters
+## Key Parameters
 
 - `tau`: Threshold for state transitions (analogous to temperature or field)
-- `lambda`: Interaction strength (not always used)
-- `alpha`: Range of edge influence (0: local, 1: includes neighbors)
+- `adjust`: Buffer parameter for excessive rotation. If the net force exceeds `adjust + tau` or is less than `-adjust - tau`, the cell becomes inactive (stopped state). This prevents runaway rotation and mimics damping/friction.
+
+
+## State Transition Rule
+
+The state of each cell is updated based on the net force from neighboring edge flows. The `adjust` parameter acts as a buffer zone:
+
+- If the net force `m` is greater than or equal to `adjust + tau`, or less than or equal to `-adjust - tau`, the cell becomes inactive (state 0), representing a stopped state due to excessive rotation.
+- For intermediate values, the cell may become +1, -1, or remain 0, depending on the thresholds.
+
+This rule mimics a physical system where excessive rotation is suppressed, introducing a form of damping or friction.
+
+```
+if m >= adjust + tau then 0 (stop)
+if adjust + tau > m >= tau then 1 (Clock)
+if tau > m > -tau then 0 (stop)
+if -tau >= m > -adjust-tau then -1 (ReverseClock)
+if adjust + tau >= m then 0 (stop)
+```
 
 ### Update Cycle
 
@@ -34,14 +46,8 @@ This model is motivated by phenomena in statistical physics, such as the Ising m
 2. EdgeLayer aggregates these, possibly spreading influence to neighbors (controlled by `alpha`).
 3. CellLayer updates cell states based on the net edge flows and threshold `tau`.
 
-## Example Applications
+## Implementation Details
 
-- Modeling spin transport and domain formation
-- Studying pattern formation in active matter
-- Exploring nonequilibrium phase transitions
-
-## References
-
-- [Ising Model - Wikipedia](https://en.wikipedia.org/wiki/Ising_model)
-- [Cellular Automata - Wolfram MathWorld](https://mathworld.wolfram.com/CellularAutomaton.html)
-
+- **CellLayer**: Manages the spin state of each cell and emits edge contributions based on the current configuration.
+- **EdgeLayer**: Aggregates edge flows, applies local interactions (including extended neighborhood effects), and feeds back to the cell layer.
+- **Engine**: Orchestrates the update cycle, randomization, and parameter management.
